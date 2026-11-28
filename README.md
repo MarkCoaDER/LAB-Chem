@@ -13,7 +13,7 @@ javac ChemicalInventoryReports.java
 java ChemicalInventoryReports
 ```
 
-On first run, sample records are created automatically. Edit `data/chemicals.txt` to add or change records.
+A sample `data/chemicals.txt` is included. If the file is missing, the program creates sample records automatically. Edit the text file to add or change records.
 
 ## Text file format
 Each record is one line, with fields separated by a pipe:
