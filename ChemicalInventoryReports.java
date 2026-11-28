@@ -158,7 +158,7 @@ public class ChemicalInventoryReports {
                 BorderFactory.createEmptyBorder(7, 10, 7, 10)));
         filterPanel.add(selectedDateLabel);
 
-        JButton calendarButton = new JButton("📅 Calendar");
+        JButton calendarButton = new JButton("Open Calendar");
         calendarButton.addActionListener(e -> openCalendar());
         filterPanel.add(calendarButton);
 
