@@ -16,7 +16,7 @@ javac ChemicalInventoryReports.java
 java ChemicalInventoryReports
 ```
 
-The program opens a desktop window with Daily, Weekly, Monthly, Yearly, Today, and Show All buttons. Select a reference date with the date spinner, then click the period button. Use Save TXT Report to save the currently displayed results, or Print Report to send the displayed table to a printer.
+The program opens a desktop window with a clickable calendar date picker and one Select Period dropdown. Choose a date from the calendar to filter that day, or use the dropdown for Today, This Week, This Month, This Year, or Show All Records. Use Save TXT Report to save the currently displayed results, or Print Report to send the displayed table to a printer.
 
 ## Text file format
 Each record is one line, with fields separated by a pipe:
