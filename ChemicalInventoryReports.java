@@ -570,9 +570,9 @@ public class ChemicalInventoryReports {
     }
 
     private static String escapePdfText(String value) {
-        return value.replace("\\\\", "\\\\\\\\")
-                .replace("(", "\\\\(").replace(")", "\\\\)");
+        return value.replace("\\", "/").replace("(", "[").replace(")", "]");
     }
+
 
     private static String shorten(String value, int maxLength) {
         if (value.length() <= maxLength) {
