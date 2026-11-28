@@ -1,10 +1,6 @@
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
-import java.awt.event.ActionEvent;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -14,12 +10,10 @@ import java.nio.file.Paths;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.Date;
 import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -28,11 +22,12 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JSpinner;
+import javax.swing.JDialog;
+import javax.swing.JMenuItem;
+import javax.swing.JPopupMenu;
 import javax.swing.JTable;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
-import javax.swing.SpinnerDateModel;
 import javax.swing.table.DefaultTableModel;
 
 /**
@@ -95,7 +90,8 @@ public class ChemicalInventoryReports {
     private JFrame frame;
     private JTable inventoryTable;
     private DefaultTableModel tableModel;
-    private JSpinner dateSpinner;
+    private JLabel selectedDateLabel;
+    private LocalDate selectedDate = LocalDate.now();
     private JLabel periodLabel;
     private JLabel countLabel;
     private List<ChemicalRecord> displayedRecords = new ArrayList<ChemicalRecord>();
@@ -150,52 +146,59 @@ public class ChemicalInventoryReports {
         JPanel mainPanel = new JPanel(new BorderLayout(10, 12));
         mainPanel.setBorder(BorderFactory.createEmptyBorder(0, 16, 12, 16));
 
-        JPanel filterPanel = new JPanel(new GridBagLayout());
+        JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
         filterPanel.setBorder(BorderFactory.createTitledBorder("Filter Inventory Records"));
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(7, 7, 7, 7);
-        gbc.anchor = GridBagConstraints.WEST;
 
-        gbc.gridx = 0;
-        gbc.gridy = 0;
-        filterPanel.add(new JLabel("Reference date:"), gbc);
+        filterPanel.add(new JLabel("Select date:"));
+        selectedDateLabel = new JLabel(selectedDate.format(
+                DateTimeFormatter.ofPattern("MMMM dd, yyyy")));
+        selectedDateLabel.setFont(new Font("Arial", Font.BOLD, 14));
+        selectedDateLabel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(java.awt.Color.GRAY),
+                BorderFactory.createEmptyBorder(7, 10, 7, 10)));
+        filterPanel.add(selectedDateLabel);
 
-        dateSpinner = new JSpinner(new SpinnerDateModel(new Date(), null, null,
-                java.util.Calendar.DAY_OF_MONTH));
-        dateSpinner.setEditor(new JSpinner.DateEditor(dateSpinner, "MMMM dd, yyyy"));
-        dateSpinner.setPreferredSize(new java.awt.Dimension(175, 30));
-        gbc.gridx = 1;
-        filterPanel.add(dateSpinner, gbc);
+        JButton calendarButton = new JButton("📅 Calendar");
+        calendarButton.addActionListener(e -> openCalendar());
+        filterPanel.add(calendarButton);
 
-        JButton todayButton = new JButton("Today");
-        todayButton.addActionListener(this::showToday);
-        gbc.gridx = 2;
-        filterPanel.add(todayButton, gbc);
-
-        JButton dayButton = new JButton("Daily");
-        dayButton.addActionListener(e -> filterRecords("DAY"));
-        gbc.gridx = 3;
-        filterPanel.add(dayButton, gbc);
-
-        JButton weekButton = new JButton("Weekly");
-        weekButton.addActionListener(e -> filterRecords("WEEK"));
-        gbc.gridx = 4;
-        filterPanel.add(weekButton, gbc);
-
-        JButton monthButton = new JButton("Monthly");
-        monthButton.addActionListener(e -> filterRecords("MONTH"));
-        gbc.gridx = 5;
-        filterPanel.add(monthButton, gbc);
-
-        JButton yearButton = new JButton("Yearly");
-        yearButton.addActionListener(e -> filterRecords("YEAR"));
-        gbc.gridx = 6;
-        filterPanel.add(yearButton, gbc);
-
-        JButton allButton = new JButton("Show All");
-        allButton.addActionListener(e -> showAllRecords());
-        gbc.gridx = 7;
-        filterPanel.add(allButton, gbc);
+        JButton periodButton = new JButton("Select Period ▼");
+        JPopupMenu periodMenu = new JPopupMenu();
+        JMenuItem todayItem = new JMenuItem("Today");
+        todayItem.addActionListener(e -> {
+            selectedDate = LocalDate.now();
+            updateSelectedDateLabel();
+            filterRecords("DAY");
+        });
+        JMenuItem weekItem = new JMenuItem("This Week");
+        weekItem.addActionListener(e -> {
+            selectedDate = LocalDate.now();
+            updateSelectedDateLabel();
+            filterRecords("WEEK");
+        });
+        JMenuItem monthItem = new JMenuItem("This Month");
+        monthItem.addActionListener(e -> {
+            selectedDate = LocalDate.now();
+            updateSelectedDateLabel();
+            filterRecords("MONTH");
+        });
+        JMenuItem yearItem = new JMenuItem("This Year");
+        yearItem.addActionListener(e -> {
+            selectedDate = LocalDate.now();
+            updateSelectedDateLabel();
+            filterRecords("YEAR");
+        });
+        JMenuItem allItem = new JMenuItem("Show All Records");
+        allItem.addActionListener(e -> showAllRecords());
+        periodMenu.add(todayItem);
+        periodMenu.add(weekItem);
+        periodMenu.add(monthItem);
+        periodMenu.add(yearItem);
+        periodMenu.addSeparator();
+        periodMenu.add(allItem);
+        periodButton.addActionListener(e ->
+                periodMenu.show(periodButton, 0, periodButton.getHeight()));
+        filterPanel.add(periodButton);
 
         mainPanel.add(filterPanel, BorderLayout.NORTH);
 
@@ -239,14 +242,86 @@ public class ChemicalInventoryReports {
         frame.setVisible(true);
     }
 
-    private void showToday(ActionEvent event) {
-        dateSpinner.setValue(new Date());
-        filterRecords("DAY");
+    private void updateSelectedDateLabel() {
+        selectedDateLabel.setText(selectedDate.format(
+                DateTimeFormatter.ofPattern("MMMM dd, yyyy")));
+    }
+
+    private void openCalendar() {
+        final JDialog dialog = new JDialog(frame, "Choose a Date", true);
+        final LocalDate[] visibleMonth = { selectedDate.withDayOfMonth(1) };
+        JPanel calendar = new JPanel(new BorderLayout(8, 8));
+        calendar.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+
+        JPanel monthHeader = new JPanel(new BorderLayout());
+        JButton previous = new JButton("<");
+        JButton next = new JButton(">");
+        JLabel monthTitle = new JLabel("", SwingConstants.CENTER);
+        monthTitle.setFont(new Font("Arial", Font.BOLD, 16));
+        monthHeader.add(previous, BorderLayout.WEST);
+        monthHeader.add(monthTitle, BorderLayout.CENTER);
+        monthHeader.add(next, BorderLayout.EAST);
+        calendar.add(monthHeader, BorderLayout.NORTH);
+
+        JPanel daysPanel = new JPanel(new java.awt.GridLayout(0, 7, 4, 4));
+        calendar.add(daysPanel, BorderLayout.CENTER);
+
+        Runnable refreshCalendar = () -> {
+            monthTitle.setText(visibleMonth[0].format(
+                    DateTimeFormatter.ofPattern("MMMM yyyy")));
+            daysPanel.removeAll();
+            String[] weekdays = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
+            for (String weekday : weekdays) {
+                JLabel label = new JLabel(weekday, SwingConstants.CENTER);
+                label.setFont(new Font("Arial", Font.BOLD, 12));
+                daysPanel.add(label);
+            }
+
+            LocalDate first = visibleMonth[0];
+            int offset = first.getDayOfWeek().getValue() - 1;
+            for (int i = 0; i < offset; i++) {
+                daysPanel.add(new JLabel(""));
+            }
+
+            int daysInMonth = first.lengthOfMonth();
+            for (int day = 1; day <= daysInMonth; day++) {
+                final LocalDate date = first.withDayOfMonth(day);
+                JButton dayButton = new JButton(String.valueOf(day));
+                if (date.equals(selectedDate)) {
+                    dayButton.setFont(dayButton.getFont().deriveFont(Font.BOLD));
+                    dayButton.setBackground(new java.awt.Color(190, 220, 255));
+                }
+                dayButton.addActionListener(e -> {
+                    selectedDate = date;
+                    updateSelectedDateLabel();
+                    filterRecords("DAY");
+                    dialog.dispose();
+                });
+                daysPanel.add(dayButton);
+            }
+            daysPanel.revalidate();
+            daysPanel.repaint();
+            dialog.pack();
+        };
+
+        previous.addActionListener(e -> {
+            visibleMonth[0] = visibleMonth[0].minusMonths(1);
+            refreshCalendar.run();
+        });
+        next.addActionListener(e -> {
+            visibleMonth[0] = visibleMonth[0].plusMonths(1);
+            refreshCalendar.run();
+        });
+
+        refreshCalendar.run();
+        dialog.setContentPane(calendar);
+        dialog.setMinimumSize(new java.awt.Dimension(330, 300));
+        dialog.setLocationRelativeTo(frame);
+        dialog.setVisible(true);
     }
 
     private LocalDate getSelectedDate() {
-        Date selected = (Date) dateSpinner.getValue();
-        return selected.toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+        return selectedDate;
     }
 
     private void filterRecords(String periodType) {
