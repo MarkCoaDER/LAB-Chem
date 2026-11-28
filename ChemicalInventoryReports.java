@@ -227,12 +227,9 @@ public class ChemicalInventoryReports {
         bottomPanel.add(statusPanel, BorderLayout.WEST);
 
         JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        JButton saveButton = new JButton("Save TXT Report");
-        saveButton.addActionListener(e -> saveReport());
-        JButton printButton = new JButton("Print Report");
-        printButton.addActionListener(e -> printReport());
-        actionPanel.add(saveButton);
-        actionPanel.add(printButton);
+        JButton exportPdfButton = new JButton("Export PDF");
+        exportPdfButton.addActionListener(e -> exportPdfReport());
+        actionPanel.add(exportPdfButton);
         bottomPanel.add(actionPanel, BorderLayout.EAST);
 
         mainPanel.add(bottomPanel, BorderLayout.SOUTH);
@@ -486,34 +483,95 @@ public class ChemicalInventoryReports {
         return report.toString();
     }
 
-    private void saveReport() {
+    private void exportPdfReport() {
         try {
             Files.createDirectories(REPORT_DIR);
             String period = displayedRange.label.toLowerCase().replace(" ", "_");
             Path output = REPORT_DIR.resolve("chemical_report_" + period + "_"
-                    + LocalDateTime.now().format(REPORT_TIMESTAMP) + ".txt");
-            Files.write(output, buildReportText().getBytes(StandardCharsets.UTF_8));
+                    + LocalDateTime.now().format(REPORT_TIMESTAMP) + ".pdf");
+            writeSimplePdf(output, buildReportText());
             JOptionPane.showMessageDialog(frame,
-                    "Report saved successfully:\n" + output.toAbsolutePath(),
-                    "Report Saved", JOptionPane.INFORMATION_MESSAGE);
+                    "PDF report exported successfully:\n" + output.toAbsolutePath(),
+                    "PDF Export Complete", JOptionPane.INFORMATION_MESSAGE);
         } catch (IOException ex) {
             showFileError(ex);
         }
     }
 
-    private void printReport() {
-        try {
-            boolean printed = inventoryTable.print(JTable.PrintMode.FIT_WIDTH,
-                    new java.text.MessageFormat("Chemical Inventory Report"),
-                    new java.text.MessageFormat("Page {0}"));
-            if (printed) {
-                JOptionPane.showMessageDialog(frame, "Print job sent successfully.");
+    // Creates a basic multi-page PDF using only Java standard-library classes.
+    private static void writeSimplePdf(Path output, String reportText) throws IOException {
+        List<String> lines = new ArrayList<String>();
+        for (String line : reportText.split("\\R")) {
+            String safe = line.replace("\t", "    ");
+            // Built-in PDF Helvetica uses WinAnsi; replace unsupported characters safely.
+            safe = safe.replaceAll("[^\\x20-\\x7E]", "?");
+            while (safe.length() > 95) {
+                lines.add(safe.substring(0, 95));
+                safe = safe.substring(95);
             }
-        } catch (java.awt.print.PrinterException ex) {
-            JOptionPane.showMessageDialog(frame,
-                    "Unable to print: " + ex.getMessage(),
-                    "Print Error", JOptionPane.ERROR_MESSAGE);
+            lines.add(safe);
         }
+
+        List<List<String>> pages = new ArrayList<List<String>>();
+        for (int i = 0; i < lines.size(); i += 48) {
+            pages.add(new ArrayList<String>(lines.subList(i, Math.min(i + 48, lines.size()))));
+        }
+        if (pages.isEmpty()) pages.add(new ArrayList<String>());
+
+        List<String> objects = new ArrayList<String>();
+        int pageCount = pages.size();
+        int fontObject = 3 + pageCount * 2;
+        objects.add("<< /Type /Catalog /Pages 2 0 R >>");
+        StringBuilder kids = new StringBuilder();
+        for (int i = 0; i < pageCount; i++) {
+            kids.append(3 + i * 2).append(" 0 R ");
+        }
+        objects.add("<< /Type /Pages /Kids [" + kids + "] /Count " + pageCount + " >>");
+
+        for (int i = 0; i < pageCount; i++) {
+            int pageObject = 3 + i * 2;
+            int contentObject = pageObject + 1;
+            StringBuilder stream = new StringBuilder();
+            stream.append("BT\\n/F1 9 Tf\\n40 800 Td\\n12 TL\\n");
+            for (String line : pages.get(i)) {
+                stream.append("(").append(escapePdfText(line)).append(") Tj\\nT*\\n");
+            }
+            stream.append("ET");
+            byte[] streamBytes = stream.toString().getBytes(StandardCharsets.US_ASCII);
+            objects.add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] "
+                    + "/Resources << /Font << /F1 " + fontObject + " 0 R >> >> "
+                    + "/Contents " + contentObject + " 0 R >>");
+            objects.add("<< /Length " + streamBytes.length + " >>\\nstream\\n"
+                    + stream + "\\nendstream");
+        }
+        objects.add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+
+        java.io.ByteArrayOutputStream pdf = new java.io.ByteArrayOutputStream();
+        pdf.write("%PDF-1.4\\n".getBytes(StandardCharsets.US_ASCII));
+        List<Integer> offsets = new ArrayList<Integer>();
+        offsets.add(0);
+        for (int i = 0; i < objects.size(); i++) {
+            offsets.add(pdf.size());
+            pdf.write(((i + 1) + " 0 obj\\n" + objects.get(i) + "\\nendobj\\n")
+                    .getBytes(StandardCharsets.US_ASCII));
+        }
+        int xrefOffset = pdf.size();
+        StringBuilder xref = new StringBuilder();
+        xref.append("xref\\n0 ").append(objects.size() + 1).append("\\n");
+        xref.append("0000000000 65535 f \\n");
+        for (int i = 1; i < offsets.size(); i++) {
+            xref.append(String.format("%010d 00000 n \\n", offsets.get(i)));
+        }
+        xref.append("trailer\\n<< /Size ").append(objects.size() + 1)
+                .append(" /Root 1 0 R >>\\nstartxref\\n")
+                .append(xrefOffset).append("\\n%%EOF");
+        pdf.write(xref.toString().getBytes(StandardCharsets.US_ASCII));
+        Files.write(output, pdf.toByteArray());
+    }
+
+    private static String escapePdfText(String value) {
+        return value.replace("\\\\", "\\\\\\\\")
+                .replace("(", "\\\\(").replace(")", "\\\\)");
     }
 
     private static String shorten(String value, int maxLength) {
