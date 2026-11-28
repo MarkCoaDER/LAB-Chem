@@ -532,39 +532,39 @@ public class ChemicalInventoryReports {
             int pageObject = 3 + i * 2;
             int contentObject = pageObject + 1;
             StringBuilder stream = new StringBuilder();
-            stream.append("BT\\n/F1 9 Tf\\n40 800 Td\\n12 TL\\n");
+            stream.append("BT\n/F1 9 Tf\n40 800 Td\n12 TL\n");
             for (String line : pages.get(i)) {
-                stream.append("(").append(escapePdfText(line)).append(") Tj\\nT*\\n");
+                stream.append("(").append(escapePdfText(line)).append(") Tj\nT*\n");
             }
             stream.append("ET");
             byte[] streamBytes = stream.toString().getBytes(StandardCharsets.US_ASCII);
             objects.add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] "
                     + "/Resources << /Font << /F1 " + fontObject + " 0 R >> >> "
                     + "/Contents " + contentObject + " 0 R >>");
-            objects.add("<< /Length " + streamBytes.length + " >>\\nstream\\n"
-                    + stream + "\\nendstream");
+            objects.add("<< /Length " + streamBytes.length + " >>\nstream\n"
+                    + stream + "\nendstream");
         }
         objects.add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
 
         java.io.ByteArrayOutputStream pdf = new java.io.ByteArrayOutputStream();
-        pdf.write("%PDF-1.4\\n".getBytes(StandardCharsets.US_ASCII));
+        pdf.write("%PDF-1.4\n".getBytes(StandardCharsets.US_ASCII));
         List<Integer> offsets = new ArrayList<Integer>();
         offsets.add(0);
         for (int i = 0; i < objects.size(); i++) {
             offsets.add(pdf.size());
-            pdf.write(((i + 1) + " 0 obj\\n" + objects.get(i) + "\\nendobj\\n")
+            pdf.write(((i + 1) + " 0 obj\n" + objects.get(i) + "\nendobj\n")
                     .getBytes(StandardCharsets.US_ASCII));
         }
         int xrefOffset = pdf.size();
         StringBuilder xref = new StringBuilder();
-        xref.append("xref\\n0 ").append(objects.size() + 1).append("\\n");
-        xref.append("0000000000 65535 f \\n");
+        xref.append("xref\n0 ").append(objects.size() + 1).append("\n");
+        xref.append("0000000000 65535 f \n");
         for (int i = 1; i < offsets.size(); i++) {
-            xref.append(String.format("%010d 00000 n \\n", offsets.get(i)));
+            xref.append(String.format("%010d 00000 n \n", offsets.get(i)));
         }
-        xref.append("trailer\\n<< /Size ").append(objects.size() + 1)
-                .append(" /Root 1 0 R >>\\nstartxref\\n")
-                .append(xrefOffset).append("\\n%%EOF");
+        xref.append("trailer\n<< /Size ").append(objects.size() + 1)
+                .append(" /Root 1 0 R >>\nstartxref\n")
+                .append(xrefOffset).append("\n%%EOF");
         pdf.write(xref.toString().getBytes(StandardCharsets.US_ASCII));
         Files.write(output, pdf.toByteArray());
     }
