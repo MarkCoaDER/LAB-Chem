@@ -1,5 +1,4 @@
 import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -191,7 +190,7 @@ public class ChemicalInventoryReports {
 
                     records.add(new ChemicalRecord(id, name, cas, quantity,
                             unit, location, hazard, received));
-                } catch (IllegalArgumentException ex) {
+                } catch (RuntimeException ex) {
                     System.err.println("Skipping invalid inventory line "
                             + lineNumber + ": " + ex.getMessage());
                 }
