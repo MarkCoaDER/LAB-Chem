@@ -1,0 +1,6 @@
+# ID|Chemical Name|CAS Number|Quantity|Unit|Storage Location|Hazard Class|Date Received
+CH-001|Ethanol|64-17-5|5|L|Cabinet A-01|Flammable|2026-11-28
+CH-002|Sodium Chloride|7647-14-5|2|kg|Cabinet B-02|Irritant|2026-11-25
+CH-003|Acetone|67-64-1|3|L|Cabinet A-03|Flammable|2026-11-20
+CH-004|Hydrochloric Acid|7647-01-0|1|L|Acid Cabinet C-01|Corrosive|2026-10-15
+CH-005|Distilled Water|7732-18-5|10|L|Storage Shelf D-01|Not classified|2026-09-03
